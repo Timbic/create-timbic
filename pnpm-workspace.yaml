@@ -6,4 +6,4 @@ trustPolicyIgnoreAfter: 86400 # 1 day
 minimumReleaseAgeExclude:
     - "@timbic/*"
 overrides:
-    "sisteransi": 2.0.0
+    "sisteransi": 2.0.1
