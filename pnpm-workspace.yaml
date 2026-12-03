@@ -1,9 +1,22 @@
+autoDedupe: true
+
 saveExact: true
-nodeVersion: "24.22.1"
+nodeVersion: 24.22.1
+
+publicHoistPattern:
+    - eslint
+    - husky
+    - lint-staged
+    - prettier
+    - stylelint
+
+lockfile:
+    includeResolutionSettings: true
 
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 86400 # 1 day
 minimumReleaseAgeExclude:
     - "@timbic/*"
-overrides:
-    "sisteransi": 2.0.0
+
+skills:
+    dirs: []
