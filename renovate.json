@@ -1,32 +1,4 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["config:recommended", ":pinDevDependencies", ":widenPeerDependencies"],
-	"baseBranchPatterns": ["main"],
-	"ignoreDeps": ["pnpm"],
-	"ignorePaths": ["template-*/**"],
-	"minimumReleaseAge": "1 day",
-	"postUpdateOptions": ["pnpmDedupe"],
-	"vulnerabilityAlerts": {
-		"postUpdateOptions": ["pnpmDedupe"]
-	},
-	"packageRules": [
-		{
-			"minimumReleaseAge": null,
-			"matchPackageNames": ["/@timbic/*/"]
-		},
-		{
-			"matchDepTypes": ["dependencies", "peerDependencies"],
-			"matchUpdateTypes": ["minor", "patch", "digest"],
-			"groupName": "dependencies"
-		},
-		{
-			"matchDepTypes": ["dependencies"],
-			"rangeStrategy": "bump"
-		},
-		{
-			"matchDepTypes": ["devDependencies"],
-			"matchUpdateTypes": ["minor", "patch", "digest"],
-			"groupName": "dev dependencies"
-		}
-	]
+	"extends": ["github>timbic/renovate-config"]
 }
