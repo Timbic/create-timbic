@@ -30,7 +30,7 @@
 	},
 	"devDependencies": {
 		"@nuxt/eslint": "1.17.0",
-		"@timbic/prettier-config": "1.1.4",
+		"@timbic/prettier-config": "2.0.4",
 		"@timbic/stylelint-config": "1.0.0",
 		"eslint": "10.9.1",
 		"husky": "9.1.7",
