@@ -1,4 +1,5 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["github>timbic/renovate-config"]
+	"extends": ["github>timbic/renovate-config"],
+	"ignorePaths": ["template-*/**"]
 }
