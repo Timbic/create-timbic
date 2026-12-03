@@ -1,3 +1,3 @@
-import withTimbic from "@timbic/eslint-config";
+import withTimbic from "@timbic/core-utils/eslint";
 
 export default withTimbic();

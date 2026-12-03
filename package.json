@@ -44,24 +44,21 @@
 	},
 	"devDependencies": {
 		"@clack/prompts": "1.9.0",
-		"@timbic/eslint-config": "1.2.6",
-		"@timbic/prettier-config": "1.2.4",
+		"@timbic/core-utils": "1.2.0",
 		"@types/node": "26.6.11",
 		"bumpp": "12.3.0",
 		"cross-spawn-esm": "1.2.5",
-		"eslint": "10.16.0",
-		"husky": "9.1.7",
-		"lint-staged": "17.6.3",
 		"mri": "1.2.0",
-		"prettier": "3.10.1",
 		"tsdown": "0.23.7",
 		"typescript": "6.0.3"
 	},
 	"lint-staged": {
-		"*.{js,ts,md,json}": [
-			"prettier --write",
+		"*.{js,ts,md,json,vue,yaml,yml}": [
+			"prettier --write"
+		],
+		"*.{js,ts}": [
 			"eslint --fix"
 		]
 	},
-	"packageManager": "pnpm@12.14.0"
+	"packageManager": "pnpm@12.23.0"
 }

@@ -1,3 +1,3 @@
-import withTimbic from "@timbic/prettier-config";
+import withTimbic from "@timbic/core-utils/prettier";
 
-export default withTimbic();
+export default withTimbic({}, { oxc: true, yaml: true });
