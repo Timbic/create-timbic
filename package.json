@@ -54,10 +54,10 @@
 	},
 	"lint-staged": {
 		"*.{js,ts,md,json,vue,yaml,yml}": [
-			"prettier --write"
+			"prettier --write --config prettier.config.ts"
 		],
 		"*.{js,ts}": [
-			"eslint --fix"
+			"eslint --fix --config eslint.config.ts"
 		]
 	},
 	"packageManager": "pnpm@12.23.0"
