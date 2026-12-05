@@ -1,6 +1,5 @@
 import path from "node:path";
 import fs from "node:fs";
-import { fileURLToPath } from "node:url";
 import * as prompts from "@clack/prompts";
 import mri from "mri";
 import { spawnSync } from "cross-spawn-esm";
@@ -42,7 +41,7 @@ const init = async () => {
 				message: "Project name:",
 				defaultValue: defaultName,
 				placeholder: defaultName,
-				validate: (value) => (!value || formatTargetDir(value).length > 0 ? undefined : "Invalid project name"),
+				validate: (value) => (!value || formatTargetDir(value) ? undefined : "Invalid project name"),
 			});
 			if (prompts.isCancel(projectName)) return cancel();
 			targetDir = formatTargetDir(projectName);
@@ -52,69 +51,52 @@ const init = async () => {
 	}
 
 	// 2. Handle directory if exist and not empty
-	function isEmpty(dir: string) {
-		const files = fs.readdirSync(dir);
-		return files.length === 0 || (files.length === 1 && files[0] === ".git");
-	}
+	if (fs.existsSync(targetDir) && fs.readdirSync(targetDir).some((file) => file !== ".git")) {
+		let overwrite: "yes" | "no" | "ignore" = args.overwrite ? "yes" : "no";
+		if (!args.overwrite && isInteractive) {
+			const result = await prompts.select({
+				message:
+					(targetDir === "." ? "Current directory" : `Target directory "${targetDir}"`) +
+					` is not empty. Please choose how to proceed:`,
+				options: [
+					{ label: "Cancel operation", value: "no" },
+					{ label: "Remove existing files and continue", value: "yes" },
+					{ label: "Ignore files and continue", value: "ignore" },
+				],
+			});
+			if (prompts.isCancel(result)) return cancel();
+			overwrite = result;
+		}
 
-	if (fs.existsSync(targetDir) && !isEmpty(targetDir)) {
-		let overwrite: "yes" | "no" | "ignore" | undefined = args.overwrite ? "yes" : undefined;
-		if (!overwrite) {
-			if (isInteractive) {
-				const result = await prompts.select({
-					message:
-						(targetDir === "." ? "Current directory" : `Target directory "${targetDir}"`) +
-						` is not empty. Please choose how to proceed:`,
-					options: [
-						{ label: "Cancel operation", value: "no" },
-						{ label: "Remove existing files and continue", value: "yes" },
-						{ label: "Ignore files and continue", value: "ignore" },
-					],
-				});
-				if (prompts.isCancel(result)) return cancel();
-				overwrite = result;
-			} else {
-				overwrite = "no";
+		if (overwrite === "yes") {
+			for (const file of fs.readdirSync(targetDir)) {
+				if (file !== ".git") fs.rmSync(path.resolve(targetDir, file), { recursive: true, force: true });
 			}
-		}
-
-		switch (overwrite) {
-			case "yes":
-				for (const file of fs.readdirSync(targetDir)) {
-					if (file === ".git") continue;
-					fs.rmSync(path.resolve(targetDir, file), { recursive: true, force: true });
-				}
-				break;
-			case "no":
-				return cancel();
-		}
+		} else if (overwrite === "no") return cancel();
 	}
 
 	// 3. Get package name
-	function isValidPackageName(name: string) {
-		return /^(?:@[a-z\d\-*~][a-z\d\-*._~]*\/)?[a-z\d\-~][a-z\d\-._~]*$/.test(name);
-	}
+	const isValidPackageName = (name: string) => /^(?:@[a-z\d\-*~][a-z\d\-*._~]*\/)?[a-z\d\-~][a-z\d\-._~]*$/.test(name);
 
-	function toValidPackageName(name: string) {
-		return name
+	const toValidPackageName = (name: string) =>
+		name
 			.trim()
 			.toLowerCase()
 			.replace(/\s+/g, "-")
 			.replace(/^[._]/, "")
 			.replace(/[^a-z\d\-~]+/g, "-");
-	}
 
 	let packageName = path.basename(path.resolve(targetDir));
 	if (!isValidPackageName(packageName)) {
 		if (isInteractive) {
-			const packageNameResult = await prompts.text({
+			const result = await prompts.text({
 				message: "Package name:",
 				defaultValue: toValidPackageName(packageName),
 				placeholder: toValidPackageName(packageName),
 				validate: (dir) => (dir && !isValidPackageName(dir) ? "Invalid package.json name" : undefined),
 			});
-			if (prompts.isCancel(packageNameResult)) return cancel();
-			packageName = packageNameResult;
+			if (prompts.isCancel(result)) return cancel();
+			packageName = result;
 		} else {
 			packageName = toValidPackageName(packageName);
 		}
@@ -122,8 +104,7 @@ const init = async () => {
 
 	// 4. Choose a template and variant
 	let template = args.template ?? "";
-	const isExistingTemplate = TEMPLATES.some((t) => t.name === template || t.variants?.some((v) => v.name === template));
-	if (args.template && !isExistingTemplate) {
+	if (args.template && !TEMPLATES.some((t) => t.name === template || t.variants?.some((v) => v.name === template))) {
 		prompts.log.warn(`"${template}" isn't a valid template.`);
 		template = "";
 	}
@@ -159,21 +140,16 @@ const init = async () => {
 	}
 
 	// 5. Ask about immediate install and package manager
-	const agent = process.env.npm_config_user_agent;
-	const pkgManager = agent ? agent.split("/")[0] : "npm";
+	const pkgManager = process.env.npm_config_user_agent?.split("/")[0] || "npm";
 
-	let immediate = args.immediate;
-	if (immediate === undefined) {
-		if (isInteractive) {
-			const result = await prompts.confirm({
-				message: `Install dependencies with ${pkgManager} and start now?`,
-			});
-			if (prompts.isCancel(result)) return cancel();
-			immediate = result;
-		} else {
-			immediate = false;
-		}
-	}
+	const immediate =
+		args.immediate ??
+		(isInteractive
+			? await prompts.confirm({
+					message: `Install dependencies with ${pkgManager} and start now?`,
+				})
+			: false);
+	if (prompts.isCancel(immediate)) return cancel();
 
 	// 6. Create directory for templates and copy the files
 	const cwd = process.cwd();
@@ -181,56 +157,47 @@ const init = async () => {
 	fs.mkdirSync(root, { recursive: true });
 	prompts.log.step(`Scaffolding project in ${root}...`);
 
-	const templateDir = path.resolve(fileURLToPath(import.meta.url), "../..", `template-${template}`);
-	const files = fs.readdirSync(templateDir);
+	const templateDir = new URL(`../template-${template}/`, import.meta.url);
 
-	function copy(src: string, dest: string) {
-		const stat = fs.statSync(src);
-		if (stat.isDirectory()) {
-			copyDir(src, dest);
+	const copy = (src: URL, dest: string) => {
+		if (fs.statSync(src).isDirectory()) {
+			fs.mkdirSync(dest, { recursive: true });
+			for (const file of fs.readdirSync(src)) copy(new URL(file, src.href + "/"), path.join(dest, file));
 		} else {
 			fs.copyFileSync(src, dest);
 		}
-	}
+	};
 
-	function copyDir(srcDir: string, destDir: string) {
-		fs.mkdirSync(destDir, { recursive: true });
-		for (const file of fs.readdirSync(srcDir)) {
-			copy(path.resolve(srcDir, file), path.resolve(destDir, file));
-		}
-	}
-
-	for (const file of files) {
-		const targetName = file === "_gitignore" ? ".gitignore" : file;
-		const srcPath = path.join(templateDir, file);
-		const destPath = path.join(root, targetName);
+	for (const file of fs.readdirSync(templateDir)) {
+		const src = new URL(file, templateDir);
+		const dest = path.join(root, file === "_gitignore" ? ".gitignore" : file);
 
 		if (file === "package.json") {
-			const pkg = JSON.parse(fs.readFileSync(path.join(templateDir, "package.json"), "utf-8"));
+			const pkg = JSON.parse(fs.readFileSync(src, "utf-8"));
 			pkg.name = packageName;
-			fs.writeFileSync(path.join(root, "package.json"), JSON.stringify(pkg, null, 4) + "\n");
+			fs.writeFileSync(dest, JSON.stringify(pkg, null, 4) + "\n");
 		} else {
-			copy(srcPath, destPath);
+			copy(src, dest);
 		}
 	}
 
 	if (immediate) {
-		const installArgs = pkgManager === "yarn" ? [] : ["install"];
-
 		prompts.log.step(`Installing dependencies with ${pkgManager}...`);
-		const result = spawnSync(pkgManager, installArgs, { stdio: "inherit", cwd: root });
+		const result = spawnSync(pkgManager, pkgManager === "yarn" ? [] : ["install"], {
+			stdio: "inherit",
+			cwd: root,
+		});
 
 		if (result.status !== 0) prompts.log.error(`Failed to install dependencies with ${pkgManager}`);
 	}
 
-	let finalMessage = "Done, now run:";
-	const cdProjectName = path.relative(cwd, root);
-	if (root !== cwd) finalMessage += COLORS.green(`\n  cd ${cdProjectName.includes(" ") ? `"${cdProjectName}"` : cdProjectName}`);
-	finalMessage += COLORS.green(`\n  ${pkgManager} ${pkgManager === "yarn" ? "" : "install"}`.trimEnd());
-	finalMessage += COLORS.green(`\n  ${pkgManager} run dev`);
-	prompts.outro(finalMessage);
+	const cd = path.relative(cwd, root);
+	prompts.outro(
+		"Done, now run:" +
+			(cd ? COLORS.green(`\n  cd ${cd.includes(" ") ? `"${cd}"` : cd}`) : "") +
+			COLORS.green(`\n  ${pkgManager} ${pkgManager === "yarn" ? "" : "install"}`.trimEnd()) +
+			COLORS.green(`\n  ${pkgManager} run dev`),
+	);
 };
 
-init().catch((e) => {
-	console.error(e);
-});
+init();

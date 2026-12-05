@@ -1,15 +1,15 @@
-import util from "node:util";
+import { styleText } from "node:util";
 
 // Colors for text formatting
-type ColorName = Exclude<Parameters<typeof util.styleText>[0], readonly unknown[]>;
+type ColorName = Exclude<Parameters<typeof styleText>[0], readonly unknown[]>;
 
-function createColors() {
+const createColors = () => {
 	return new Proxy({} as Record<ColorName, (text: string) => string>, {
 		get(_, prop) {
-			return (text: string) => util.styleText(prop as ColorName, text);
+			return (text: string) => styleText(prop as ColorName, text);
 		},
 	});
-}
+};
 
 const COLORS = createColors();
 
@@ -48,12 +48,11 @@ const TEMPLATES: Template[] = [
 ];
 
 // Message for help argument
-function getTemplateList(): string {
-	return TEMPLATES.map((t) => {
+const getTemplateList = () =>
+	TEMPLATES.map((t) => {
 		const variants = t.variants ? ` (${t.variants.map((v) => v.color(v.name)).join(", ")})` : "";
 		return `  ${t.color(t.name.padEnd(10))}${variants}`;
 	}).join("\n");
-}
 
 const HELP_MESSAGE = `\
 Usage: create-timbic [OPTION]... [DIRECTORY]
