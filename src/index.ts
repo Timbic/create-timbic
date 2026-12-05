@@ -51,7 +51,8 @@ const init = async () => {
 	}
 
 	// 2. Handle directory if exist and not empty
-	if (fs.existsSync(targetDir) && fs.readdirSync(targetDir).some((file) => file !== ".git")) {
+	const files = fs.existsSync(targetDir) ? fs.readdirSync(targetDir) : [];
+	if (files.some((file) => file !== ".git")) {
 		let overwrite: "yes" | "no" | "ignore" = args.overwrite ? "yes" : "no";
 		if (!args.overwrite && isInteractive) {
 			const result = await prompts.select({
@@ -69,14 +70,14 @@ const init = async () => {
 		}
 
 		if (overwrite === "yes") {
-			for (const file of fs.readdirSync(targetDir)) {
-				if (file !== ".git") fs.rmSync(path.resolve(targetDir, file), { recursive: true, force: true });
+			for (const file of files) {
+				if (file !== ".git") fs.rmSync(path.join(targetDir, file), { recursive: true, force: true });
 			}
 		} else if (overwrite === "no") return cancel();
 	}
 
 	// 3. Get package name
-	const isValidPackageName = (name: string) => /^(?:@[a-z\d\-*~][a-z\d\-*._~]*\/)?[a-z\d\-~][a-z\d\-._~]*$/.test(name);
+	const isValidPackageName = (name: string) => /^(?:@[a-z\d*~-][a-z\d*._~-]*\/)?[a-z\d~-][a-z\d._~-]*$/.test(name);
 
 	const toValidPackageName = (name: string) =>
 		name
@@ -84,7 +85,7 @@ const init = async () => {
 			.toLowerCase()
 			.replace(/\s+/g, "-")
 			.replace(/^[._]/, "")
-			.replace(/[^a-z\d\-~]+/g, "-");
+			.replace(/[^a-z\d~-]+/g, "-");
 
 	let packageName = path.basename(path.resolve(targetDir));
 	if (!isValidPackageName(packageName)) {
@@ -195,8 +196,7 @@ const init = async () => {
 	prompts.outro(
 		"Done, now run:" +
 			(cd ? COLORS.green(`\n  cd ${cd.includes(" ") ? `"${cd}"` : cd}`) : "") +
-			COLORS.green(`\n  ${pkgManager} ${pkgManager === "yarn" ? "" : "install"}`.trimEnd()) +
-			COLORS.green(`\n  ${pkgManager} run dev`),
+			COLORS.green(`\n  ${pkgManager}${pkgManager === "yarn" ? "" : " install"}\n  ${pkgManager} run dev`),
 	);
 };
 
