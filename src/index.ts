@@ -20,21 +20,19 @@ const args = mri<{
 });
 
 // Main function
-async function init() {
-	if (args.help) {
-		console.log(HELP_MESSAGE);
-		return;
-	}
+const init = async () => {
+	if (args.help) return console.log(HELP_MESSAGE);
 
 	const isInteractive = args.interactive ?? process.stdin.isTTY;
 
+	const cancel = () => prompts.cancel("Operation cancelled");
+
 	// 1. Get project name and target dir
-	function formatTargetDir(targetDir: string) {
-		return targetDir
+	const formatTargetDir = (targetDir: string) =>
+		targetDir
 			.trim()
 			.replace(/[<>:"\\|?*]/g, "")
 			.replace(/\/+$/g, "");
-	}
 
 	let targetDir = formatTargetDir(String(args._[0] ?? ""));
 	if (!targetDir) {
@@ -44,13 +42,9 @@ async function init() {
 				message: "Project name:",
 				defaultValue: defaultName,
 				placeholder: defaultName,
-				validate: (value) => {
-					return !value || formatTargetDir(value).length > 0 ? undefined : "Invalid project name";
-				},
+				validate: (value) => (!value || formatTargetDir(value).length > 0 ? undefined : "Invalid project name"),
 			});
-			if (prompts.isCancel(projectName)) {
-				return prompts.cancel("Operation cancelled");
-			}
+			if (prompts.isCancel(projectName)) return cancel();
 			targetDir = formatTargetDir(projectName);
 		} else {
 			targetDir = defaultName;
@@ -77,9 +71,7 @@ async function init() {
 						{ label: "Ignore files and continue", value: "ignore" },
 					],
 				});
-				if (prompts.isCancel(result)) {
-					return prompts.cancel("Operation cancelled");
-				}
+				if (prompts.isCancel(result)) return cancel();
 				overwrite = result;
 			} else {
 				overwrite = "no";
@@ -94,7 +86,7 @@ async function init() {
 				}
 				break;
 			case "no":
-				return prompts.cancel("Operation cancelled");
+				return cancel();
 		}
 	}
 
@@ -119,15 +111,9 @@ async function init() {
 				message: "Package name:",
 				defaultValue: toValidPackageName(packageName),
 				placeholder: toValidPackageName(packageName),
-				validate(dir) {
-					if (dir && !isValidPackageName(dir)) {
-						return "Invalid package.json name";
-					}
-				},
+				validate: (dir) => (dir && !isValidPackageName(dir) ? "Invalid package.json name" : undefined),
 			});
-			if (prompts.isCancel(packageNameResult)) {
-				return prompts.cancel("Operation cancelled");
-			}
+			if (prompts.isCancel(packageNameResult)) return cancel();
 			packageName = packageNameResult;
 		} else {
 			packageName = toValidPackageName(packageName);
@@ -151,9 +137,7 @@ async function init() {
 					label: t.color(t.display),
 				})),
 			});
-			if (prompts.isCancel(result)) {
-				return prompts.cancel("Operation cancelled");
-			}
+			if (prompts.isCancel(result)) return cancel();
 
 			// Select a variant if exist
 			if (result.variants) {
@@ -164,9 +148,7 @@ async function init() {
 						label: v.color(v.display),
 					})),
 				});
-				if (prompts.isCancel(variant)) {
-					return prompts.cancel("Operation cancelled");
-				}
+				if (prompts.isCancel(variant)) return cancel();
 				template = variant;
 			} else {
 				template = result.name;
@@ -186,9 +168,7 @@ async function init() {
 			const result = await prompts.confirm({
 				message: `Install dependencies with ${pkgManager} and start now?`,
 			});
-			if (prompts.isCancel(result)) {
-				return prompts.cancel("Operation cancelled");
-			}
+			if (prompts.isCancel(result)) return cancel();
 			immediate = result;
 		} else {
 			immediate = false;
@@ -240,20 +220,16 @@ async function init() {
 		prompts.log.step(`Installing dependencies with ${pkgManager}...`);
 		const result = spawnSync(pkgManager, installArgs, { stdio: "inherit", cwd: root });
 
-		if (result.status !== 0) {
-			prompts.log.error(`Failed to install dependencies with ${pkgManager}`);
-		}
+		if (result.status !== 0) prompts.log.error(`Failed to install dependencies with ${pkgManager}`);
 	}
 
 	let finalMessage = "Done, now run:";
 	const cdProjectName = path.relative(cwd, root);
-	if (root !== cwd) {
-		finalMessage += COLORS.green(`\n  cd ${cdProjectName.includes(" ") ? `"${cdProjectName}"` : cdProjectName}`);
-	}
+	if (root !== cwd) finalMessage += COLORS.green(`\n  cd ${cdProjectName.includes(" ") ? `"${cdProjectName}"` : cdProjectName}`);
 	finalMessage += COLORS.green(`\n  ${pkgManager} ${pkgManager === "yarn" ? "" : "install"}`.trimEnd());
 	finalMessage += COLORS.green(`\n  ${pkgManager} run dev`);
 	prompts.outro(finalMessage);
-}
+};
 
 init().catch((e) => {
 	console.error(e);
