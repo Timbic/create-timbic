@@ -34,10 +34,10 @@
 		"dev": "tsdown --watch",
 		"build": "tsdown",
 		"execute": "node index.js",
-		"fmt": "prettier --cache --write . --config prettier.config.ts",
-		"fmt:chk": "prettier --check . --config prettier.config.ts",
-		"lint": "eslint --cache --config eslint.config.ts",
-		"lint:fix": "eslint --cache --fix --config eslint.config.ts",
+		"fmt": "prettier --cache --write .",
+		"fmt:chk": "prettier --check .",
+		"lint": "eslint --cache",
+		"lint:fix": "eslint --cache --fix",
 		"typecheck": "tsc --noEmit",
 		"release": "bumpp",
 		"prepare": "husky"
@@ -54,10 +54,10 @@
 	},
 	"lint-staged": {
 		"*.{js,ts,md,json,vue,yaml,yml}": [
-			"prettier --write --config prettier.config.ts"
+			"prettier --write"
 		],
 		"*.{js,ts}": [
-			"eslint --fix --config eslint.config.ts"
+			"eslint --fix"
 		]
 	},
 	"packageManager": "pnpm@12.23.0"
