@@ -6,34 +6,8 @@ Personal scaffolder for smart developers.
 
 ## Scaffolding Your Project
 
-With NPM:
-
-```bash
-npm create timbic@latest
-```
-
-With Yarn:
-
-```bash
-yarn create timbic
-```
-
-With PNPM:
-
 ```bash
 pnpm create timbic
-```
-
-With Bun:
-
-```bash
-bun create timbic
-```
-
-With Deno:
-
-```bash
-deno create npm:timbic
 ```
 
 Then follow the prompts!
@@ -42,7 +16,7 @@ You can also directly specify the project name and the template you want to use 
 scaffold a Nuxt + Tailwind project, run:
 
 ```bash
-# npm 7+, extra double-dash is needed:
+# npm
 npm create timbic@latest my-nuxt-app -- --template nuxt-tailwind
 
 # yarn
@@ -62,7 +36,6 @@ Currently supported template presets include:
 
 - `lib`
 - `nuxt`
-- `nuxt-stylelint`
 - `nuxt-tailwind`
 
 You can use `.` for the project name to scaffold in the current directory.
