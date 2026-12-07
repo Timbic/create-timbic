@@ -192,6 +192,10 @@ const init = async () => {
 			const pkg = JSON.parse(fs.readFileSync(src, "utf-8"));
 			pkg.name = packageName;
 			fs.writeFileSync(dest, JSON.stringify(pkg, null, 4) + "\n");
+		} else if (file === "pnpm-workspace.yaml") {
+			if (pkgManager === "pnpm") {
+				copy(src, dest);
+			}
 		} else {
 			copy(src, dest);
 		}
