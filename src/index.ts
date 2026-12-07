@@ -140,7 +140,22 @@ const init = async () => {
 		}
 	}
 
-	// 5. Ask about immediate install and package manager
+	// 5. Ask about additional tools
+	let tools: "no" | "yes" | "select" = "no";
+	if (isInteractive) {
+		const result = await prompts.select({
+			message: "Add additional tools with @timbic/core-utils?",
+			options: [
+				{ value: "no", label: "No, skip" },
+				{ value: "yes", label: "Yes, add automatically" },
+				{ value: "select", label: "Yes, but let me choose" },
+			],
+		});
+		if (prompts.isCancel(result)) return cancel();
+		tools = result;
+	}
+
+	// 6. Ask about immediate install and package manager
 	const pkgManager = process.env.npm_config_user_agent?.split("/")[0] || "npm";
 
 	const immediate =
@@ -152,7 +167,7 @@ const init = async () => {
 			: false);
 	if (prompts.isCancel(immediate)) return cancel();
 
-	// 6. Create directory for templates and copy the files
+	// 7. Create directory for templates and copy the files
 	const cwd = process.cwd();
 	const root = path.join(cwd, targetDir);
 	fs.mkdirSync(root, { recursive: true });
@@ -179,6 +194,27 @@ const init = async () => {
 			fs.writeFileSync(dest, JSON.stringify(pkg, null, 4) + "\n");
 		} else {
 			copy(src, dest);
+		}
+	}
+
+	// 8. Add additional tools with @timbic/core-utils
+	const findTemplate = (name: string) => {
+		for (const template of TEMPLATES) {
+			const variant = template.variants?.find((variant) => variant.name === name);
+			if (variant) return variant;
+			if (template.name === name) return template;
+		}
+	};
+
+	if (tools !== "no") {
+		const argv = tools === "yes" ? [".", ...(findTemplate(template)?.coreUtilsArgs ?? []), "--no-interactive"] : ["."];
+
+		prompts.log.step("Adding additional tools with @timbic/core-utils...");
+		try {
+			const { init } = await import("@timbic/core-utils");
+			await init({ cwd: root, argv });
+		} catch {
+			prompts.log.error("Failed to add additional tools with @timbic/core-utils");
 		}
 	}
 

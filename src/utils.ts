@@ -14,34 +14,45 @@ const createColors = () => {
 const COLORS = createColors();
 
 // Available templates
-type Template = { name: string; display: string; color: (str: string) => string; variants?: Variant[] };
-type Variant = { name: string; display: string; color: (str: string) => string };
+type Template = {
+	name: string;
+	display: string;
+	color: (str: string) => string;
+	coreUtilsArgs: string[];
+	variants?: Variant[];
+};
+type Variant = { name: string; display: string; color: (str: string) => string; coreUtilsArgs: string[] };
 
 const TEMPLATES: Template[] = [
 	{
 		name: "lib",
 		display: "Library",
 		color: COLORS.yellow,
+		coreUtilsArgs: ["--prettier", "--eslint", "--husky"],
 	},
 	{
 		name: "nuxt",
 		display: "Nuxt app",
 		color: COLORS.green,
+		coreUtilsArgs: ["--prettier", "--eslint", "--husky"],
 		variants: [
 			{
 				name: "nuxt",
 				display: "Without Stylelint",
 				color: COLORS.green,
+				coreUtilsArgs: ["--prettier", "--eslint", "--husky"],
 			},
 			{
 				name: "nuxt-stylelint",
 				display: "With Stylelint",
 				color: COLORS.magenta,
+				coreUtilsArgs: ["--prettier", "--eslint", "--stylelint", "--husky"],
 			},
 			{
 				name: "nuxt-tailwind",
 				display: "Maybe let's pick Tailwind!?",
 				color: COLORS.cyan,
+				coreUtilsArgs: ["--prettier=tailwind", "--eslint", "--husky"],
 			},
 		],
 	},
