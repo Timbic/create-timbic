@@ -38,19 +38,13 @@ const TEMPLATES: Template[] = [
 		variants: [
 			{
 				name: "nuxt",
-				display: "Without Stylelint",
-				color: COLORS.green,
+				display: "Standard",
+				color: COLORS.yellow,
 				coreUtilsArgs: ["--prettier=oxc", "--eslint", "--husky"],
 			},
 			{
-				name: "nuxt-stylelint",
-				display: "With Stylelint",
-				color: COLORS.magenta,
-				coreUtilsArgs: ["--prettier=oxc", "--eslint", "--stylelint", "--husky"],
-			},
-			{
 				name: "nuxt-tailwind",
-				display: "Maybe let's pick Tailwind!?",
+				display: "With Tailwind",
 				color: COLORS.cyan,
 				coreUtilsArgs: ["--prettier=oxc,tailwind", "--eslint", "--husky"],
 			},
